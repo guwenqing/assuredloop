@@ -33,15 +33,17 @@ const alLine = (r) => lines(r).find((l) => l.startsWith('al: ')) ?? '';
 const nextLine = (r) => lines(r).find((l) => l.startsWith('Next')) ?? '';
 const signedOffLines = (dir, name = 'inv') => read(dir, `requests/${name}/request.md`).split('\n').filter((l) => l.startsWith('Signed off:'));
 
-// What a preview of `inv` (R1 and R2, never signed) must show.
-function showsTextToSign(r) {
+// What a preview of `inv` (R1 and R2, never signed) must show. The snapshot
+// goes to requests/inv/origin/, or, when the project keeps its originals
+// outside (DES-123), to the logical name originals:inv/.
+function showsTextToSign(r, snapshot = `requests/inv/origin/${DAY}-signoff.md`) {
   assert.doesNotMatch(r.stdout, /^al: /m, `a preview is no refusal:\n${show(r)}`);
   assert.match(r.stdout, /^To be signed/m, show(r));
   assert.ok(r.stdout.includes('### R1 Monthly CSV download'), show(r));
   assert.ok(r.stdout.includes('A user MUST be able to download one month as one CSV file.'), show(r));
   assert.ok(r.stdout.includes('### R2 An email link that expires'), show(r));
   assert.ok(r.stdout.includes('Out: tax reports.'), show(r));
-  assert.ok(lines(r).some((l) => l.startsWith(`Would write requests/inv/origin/${DAY}-signoff.md`)), show(r));
+  assert.ok(lines(r).some((l) => l.startsWith(`Would write ${snapshot}`)), show(r));
 }
 
 // --- 1. the preview needs neither --source nor --words
@@ -275,8 +277,10 @@ test('#133 5: originals kept outside (DES-123) and no place set: a preview with 
 test('#133 1: originals kept outside (DES-123) with the place set: a preview with no --source and no --words shows the text and writes nothing, in the repo or in the place', (t) => {
   const { dir, place, withPlace } = outsideWorld(t);
   const before = placeFiles(place);
+  const withBoth = writesNothing(dir, ['record', 'inv', 'signoff', '--source', SOURCE, '--words', WORDS], { env: withPlace.env });
   const r = writesNothing(dir, ['record', 'inv', 'signoff'], { env: withPlace.env });
-  showsTextToSign(r);
+  showsTextToSign(r, `originals:inv/${DAY}-signoff.md`);
+  assert.equal(r.stdout, withBoth.stdout, `${show(r)}\n${show(withBoth)}`);
   assert.deepEqual(placeFiles(place), before, `the preview writes nothing to the place:\n${show(r)}`);
 });
 
