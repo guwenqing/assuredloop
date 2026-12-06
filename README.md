@@ -170,8 +170,9 @@ missing or stale consolidation judgement is shown and never refuses.
   start a request from the owner's words (`-` reads standard input).
 - `al record <name> origin --url <source> --from <file|->`: a snapshot of
   later words of the owner, or of a source you rely on.
-- `al record <name> signoff --source <where> --words <their words>`: show what
-  the owner signs; with `--yes`, record the sign-off on the owner's own yes.
+- `al record <name> signoff`: show what the owner signs. It writes nothing.
+  On the owner's own yes, record the sign-off with
+  `al record <name> signoff --source <where> --words <their words> --yes`.
 - `al record <name> decision --source <who> --text <decision>
   [--clarifies R<n>]`: add D1, D2…
 - `al record <name> judgement --hint <code> --on <ID> --reason <why>`:

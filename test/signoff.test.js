@@ -190,9 +190,11 @@ test('a requirement changed and changed back is a new version, and that version 
 });
 
 // D10 (#238, from R3 / DES-89): a sign-off is valid only when it records
-// signed and the owner's words, so the command refuses to write one without
+// signed and the owner's words, so the write with --yes refuses without
 // --words. Like a missing --source, the refusal comes before the request is
-// read, with and without --yes. An empty --words "" is no words: it refuses.
+// read. An empty --words "" is no words: it refuses. D10 covers only the write
+// with --yes: the preview without --yes writes nothing, so it needs no words
+// and no --source (#133, test/signoff-preview-133.test.js).
 const nextLine = (r) => r.stdout.split('\n').find((l) => l.startsWith('Next'));
 
 function refusesWords(dir, args) {
@@ -203,25 +205,28 @@ function refusesWords(dir, args) {
   return r;
 }
 
-test('D10: signoff refuses without --words, with and without --yes, and writes nothing', (t) => {
+test('D10: signoff --yes refuses without --words and writes nothing; the preview without --words shows the text (#133)', (t) => {
   const dir = drafted(t);
   refusesWords(dir, ['record', 'inv', 'signoff', '--source', SOURCE, '--yes']);
-  refusesWords(dir, ['record', 'inv', 'signoff', '--source', SOURCE]);
+  const preview = writesNothing(dir, ['record', 'inv', 'signoff', '--source', SOURCE]);
+  assert.ok(preview.stdout.includes('### R1 Monthly CSV download'), preview.stdout);
   assert.ok(!exists(dir, `requests/inv/origin/${DAY}-signoff.md`), 'no sign-off snapshot');
   assert.deepEqual(record(dir, 'inv').signoff ?? [], [], 'no sign-off entry');
   assert.deepEqual(signedOffLines(dir), [], 'no Signed off line');
 });
 
-test('D10: an empty --words is no words and refuses', (t) => {
+test('D10: with --yes, an empty --words is no words and refuses; the preview with it shows the text (#133)', (t) => {
   const dir = drafted(t);
   refusesWords(dir, ['record', 'inv', 'signoff', '--source', SOURCE, '--words', '', '--yes']);
-  refusesWords(dir, ['record', 'inv', 'signoff', '--source', SOURCE, '--words', '']);
+  const preview = writesNothing(dir, ['record', 'inv', 'signoff', '--source', SOURCE, '--words', '']);
+  assert.ok(preview.stdout.includes('### R1 Monthly CSV download'), preview.stdout);
 });
 
-test('D10: a missing --words refuses before the request is read', (t) => {
+test('D10: with --yes, a missing --words refuses before the request is read; the preview reads the request (#133)', (t) => {
   const dir = project(t);
   refusesWords(dir, ['record', 'no-such-request', 'signoff', '--source', SOURCE, '--yes']);
-  refusesWords(dir, ['record', 'no-such-request', 'signoff', '--source', SOURCE]);
+  const preview = refused(dir, ['record', 'no-such-request', 'signoff', '--source', SOURCE]);
+  assert.match(preview.stdout, /^al: no request named no-such-request/m, preview.stdout);
 });
 
 test('D10: with --words, the sign-off records the words and al check calls the requirements signed', (t) => {

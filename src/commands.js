@@ -184,13 +184,16 @@ function recordOrigin({ top, cwd, args, opts }) {
   return { body: [`Wrote ${store.shown(file)} and source ${file} in ${rec.path}`], next: `name it in a requirement's marker: <!-- R<n> from:${file} -->` };
 }
 
-// al record <name> signoff --source <where> --words <quote> [--presented <x>] [--transcribed-by <who>] [--yes]
+// al record <name> signoff [--source <where> --words <quote>] [--presented <x>] [--transcribed-by <who>] [--yes]
 function recordSignoff({ top, cwd, args, opts }) {
   const [name] = args;
   oneLine(opts, ['source', 'words', 'presented', 'transcribed-by']);
-  if (!opts.source) throw new Fail('--source <where the owner signed> is missing', `al record ${name} signoff --source <where> --words <quote>`);
-  // A sign-off with no words is not valid in al check (DES-89, D10).
-  if (typeof opts.words !== 'string' || !opts.words) throw new Fail('--words <the owner\'s words> is missing', `pass the owner's words: al record ${name} signoff --source <where> --words <quote>`);
+  // The write needs both, before the request is read; the preview writes nothing and needs neither (#133).
+  if (opts.yes) {
+    if (!opts.source) throw new Fail('--source <where the owner signed> is missing', `al record ${name} signoff --source <where> --words <quote>`);
+    // A sign-off with no words is not valid in al check (DES-89, D10).
+    if (typeof opts.words !== 'string' || !opts.words) throw new Fail('--words <the owner\'s words> is missing', `pass the owner's words: al record ${name} signoff --source <where> --words <quote>`);
+  }
   const { dir, rec } = openRequest(top, name);
   const store = originalsStore(top, name, rec);
   const md = read(top, `${dir}/request.md`);
@@ -208,7 +211,7 @@ function recordSignoff({ top, cwd, args, opts }) {
   const when = now();
   const base = `${day(when)}-signoff`;
   const body = [last ? `To be signed (last signed: ${last.id}):` : 'To be signed (first sign-off):', ...text.replace(/\n$/, '').split('\n')];
-  if (!opts.yes) return { body: [...body, `Would write ${store.shown(store.name(base))}, ${rec.path} and the Signed off line`], next: 'show this to the owner; on their OK, run the same command with --yes' };
+  if (!opts.yes) return { body: [...body, `Would write ${store.shown(store.name(base))}, ${rec.path} and the Signed off line`], next: `show this to the owner; on their OK, run al record ${name} signoff --source <where> --words <their words> --yes` };
 
   guard(top, [`${dir}/origin/${store.name(base)}`, rec.path, `${dir}/request.md`]);
   const file = store.create(base, formatSnapshot({ source: opts.source, words: opts.words, fetched: stamp(when), text, signed: true }));
