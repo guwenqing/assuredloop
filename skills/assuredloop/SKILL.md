@@ -152,8 +152,8 @@ Choose the path. Work that grows changes its path.
 - A new version of an archived request's requirement is a requirement of a
   new request. Name the old one in its marker:
   `<!-- R1 from:<snapshot> replaces:<old request>/R<n> -->`.
-- `al record <name> signoff --source <where> --words "<their words>"` shows
-  what the owner signs. Only on the owner's own yes, run
+- `al record <name> signoff` shows what the owner signs, and writes nothing.
+  Only on the owner's own yes, run
   `al record <name> signoff --source <where> --words "<their words>" --yes`.
 - Record each later word of the owner that you rely on, and each decision:
   `al record <name> origin --url <where> --from - --yes`,
