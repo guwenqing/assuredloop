@@ -1,7 +1,7 @@
 schema: assuredloop/1
 request: public-cleanup
 tier: 1d
-status: open
+status: concluded
 sources:
   - file: 2026-10-25-owner-words.md
     kind: owner-words
